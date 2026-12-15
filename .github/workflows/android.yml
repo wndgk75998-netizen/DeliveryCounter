@@ -1,0 +1,42 @@
+name: Build DeliveryCounter APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'DeliveryCounter-source.zip'
+      - '.github/workflows/android.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Extract project
+        run: |
+          unzip -q DeliveryCounter-source.zip -d extracted
+
+      - name: Build APK
+        run: |
+          cd extracted/DeliveryCounter
+          gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DeliveryCounter-APK
+          path: extracted/DeliveryCounter/app/build/outputs/apk/debug/*.apk
