@@ -1,3 +1,4 @@
+
 name: Build DeliveryCounter APK
 
 on:
@@ -10,29 +11,45 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java
+      - name: Java setup
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Gradle
+      - name: Gradle setup
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
 
       - name: Extract project
-        run: |
-          unzip -q DeliveryCounter-source.zip -d extracted
+        run: unzip -q DeliveryCounter-source.zip -d extracted
 
       - name: Build APK
         run: |
           cd extracted/DeliveryCounter
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+          marker = "android {"
+          if "sourceCompatibility = JavaVersion.VERSION_17" not in s:
+              s = s.replace(
+                  marker,
+                  marker + """
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          """,
+                  1
+              )
+          p.write_text(s)
+          PY
           gradle assembleDebug
 
       - name: Upload APK
